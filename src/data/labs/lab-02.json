@@ -1,0 +1,97 @@
+{
+  "id": "lab-02",
+  "title": "Networking & Host Identification",
+  "scenario": "A new database server has just booted. It is currently using DHCP but requires a static IP address, a proper FQDN, and validation that SSH is enabled and listening for incoming connections.",
+  "difficulty": "1",
+  "estimatedTime": 30,
+  "category": "Networking",
+  "hints": [
+    "Use 'nmcli con mod \"Wired connection 1\" ipv4.addresses \"192.168.1.50/24\" ipv4.method manual' to set the static IP.",
+    "Remember to apply the network changes with 'nmcli con up \"Wired connection 1\"'.",
+    "Use 'hostnamectl set-hostname' to change the FQDN.",
+    "Use 'systemctl enable --now sshd' to start and enable the SSH service."
+  ],
+  "fullSyntax": [
+    "nmcli con mod \"Wired connection 1\" ipv4.addresses 192.168.1.50/24 ipv4.method manual",
+    "nmcli con up \"Wired connection 1\"",
+    "hostnamectl set-hostname db01.aetheris.local",
+    "systemctl enable --now sshd"
+  ],
+  "conceptQuestions": [
+    {
+      "question": "What is the difference between `nmcli con` and `nmcli dev`?",
+      "answer": "`nmcli con` manages connection profiles (the saved configuration), whereas `nmcli dev` manages the physical or virtual network interfaces. You apply connection profiles to devices."
+    },
+    {
+      "question": "Why is `nmcli con up` required after modifying a connection?",
+      "answer": "Modifying a connection with `nmcli con mod` only updates the configuration files on disk. `nmcli con up` forces NetworkManager to read those files and apply the new configuration to the active interface."
+    },
+    {
+      "question": "What does the `--now` flag do in `systemctl enable --now sshd`?",
+      "answer": "It enables the service to start automatically on boot AND immediately starts the service in the current session."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "obj-1",
+      "description": "Configure the 'Wired connection 1' IP address to 192.168.1.50/24",
+      "validator": "ip_assigned",
+      "validatorParams": { "interface": "enp1s0", "ip": "192.168.1.50/24" }
+    },
+    {
+      "id": "obj-2",
+      "description": "Set the server hostname to 'db01.aetheris.local'",
+      "validator": "hostname_equals",
+      "validatorParams": { "hostname": "db01.aetheris.local" }
+    },
+    {
+      "id": "obj-3",
+      "description": "Ensure the 'sshd' service is running",
+      "validator": "service_running",
+      "validatorParams": { "service": "sshd" }
+    },
+    {
+      "id": "obj-4",
+      "description": "Ensure the 'sshd' service is enabled to start on boot",
+      "validator": "service_enabled",
+      "validatorParams": { "service": "sshd" }
+    }
+  ],
+  "initialState": {
+    "network": {
+      "hostname": "localhost.localdomain",
+      "interfaces": {
+        "lo": { "name": "lo", "state": "UP", "mac": "00:00:00:00:00:00", "ipv4": "127.0.0.1/8", "mtu": 65536 },
+        "enp1s0": { "name": "enp1s0", "state": "UP", "mac": "52:54:00:12:34:56", "ipv4": "10.0.2.15/24", "mtu": 1500 }
+      },
+      "routes": [
+        { "destination": "default", "gateway": "10.0.2.2", "interface": "enp1s0" },
+        { "destination": "10.0.2.0/24", "gateway": null, "interface": "enp1s0" }
+      ],
+      "dns": ["8.8.8.8"],
+      "connections": {
+        "Wired connection 1": {
+          "name": "Wired connection 1",
+          "uuid": "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+          "type": "802-3-ethernet",
+          "device": "enp1s0",
+          "autoconnect": true,
+          "ipv4Method": "auto",
+          "ipv4Addresses": ["10.0.2.15/24"],
+          "ipv4Gateway": "10.0.2.2",
+          "ipv4Dns": ["8.8.8.8"],
+          "active": true
+        }
+      }
+    },
+    "services": [
+      {
+        "name": "sshd.service",
+        "description": "OpenSSH server daemon",
+        "status": "inactive",
+        "enablement": "disabled",
+        "logs": []
+      }
+    ]
+  }
+}

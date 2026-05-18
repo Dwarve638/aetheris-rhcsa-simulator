@@ -1,0 +1,72 @@
+{
+  "id": "lab-05",
+  "title": "Mandatory Access Control (SELinux)",
+  "scenario": "A web server is returning 403 Forbidden on a custom document root '/custom_web'. The developers changed the permissions, but the SELinux context is still incorrect. Security policy mandates SELinux must remain Enforcing. Fix the directory's SELinux context persistently without disabling SELinux.",
+  "difficulty": "2",
+  "estimatedTime": 40,
+  "category": "Security & SELinux",
+  "hints": [
+    "Verify SELinux is enforcing with 'getenforce'.",
+    "Check the current context with 'ls -Z /custom_web'.",
+    "Use 'semanage fcontext -a -t httpd_sys_content_t \"/custom_web(/.*)?\"' to define the persistent rule.",
+    "Use 'restorecon -Rv /custom_web' to apply the rule immediately.",
+    "Do NOT use 'chcon', as it will not survive a filesystem relabel."
+  ],
+  "fullSyntax": [
+    "su -",
+    "getenforce",
+    "ls -Z /custom_web",
+    "semanage fcontext -a -t httpd_sys_content_t \"/custom_web(/.*)?\"",
+    "restorecon -Rv /custom_web"
+  ],
+  "conceptQuestions": [
+    {
+      "question": "What is the difference between `chcon` and `semanage fcontext`?",
+      "answer": "`chcon` changes the context temporarily. If the system is relabeled or `restorecon` is run, the change is lost. `semanage fcontext` updates the persistent SELinux policy database."
+    },
+    {
+      "question": "What does `restorecon` actually do?",
+      "answer": "`restorecon` reads the SELinux policy database and restores the default SELinux contexts for the specified files based on the rules found there."
+    },
+    {
+      "question": "Why did the web server return 403 Forbidden even if the Linux permissions were 755?",
+      "answer": "SELinux acts as a Mandatory Access Control (MAC) system. It evaluates access *after* standard Linux permissions (DAC). Even if DAC allows access, SELinux will block the web server daemon from reading files unless they are labeled with a web-accessible context like `httpd_sys_content_t`."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "obj-1",
+      "description": "Ensure SELinux is Enforcing",
+      "validator": "selinux_mode",
+      "validatorParams": { "mode": "Enforcing" }
+    },
+    {
+      "id": "obj-2",
+      "description": "Add persistent SELinux rule for /custom_web",
+      "validator": "persistent_context_exists",
+      "validatorParams": { "regex": "/custom_web(/.*)?", "type": "httpd_sys_content_t" }
+    },
+    {
+      "id": "obj-3",
+      "description": "Apply the correct SELinux context to /custom_web",
+      "validator": "context_matches",
+      "validatorParams": { "path": "/custom_web", "type": "httpd_sys_content_t" }
+    }
+  ],
+  "initialState": {
+    "selinux": {
+      "mode": "Enforcing",
+      "persistentFcontexts": [
+        { "regex": "/var/www(/.*)?", "context": "system_u:object_r:httpd_sys_content_t:s0" },
+        { "regex": "/root(/.*)?", "context": "unconfined_u:object_r:admin_home_t:s0" },
+        { "regex": "/etc(/.*)?", "context": "system_u:object_r:etc_t:s0" },
+        { "regex": "/home(/.*)?", "context": "unconfined_u:object_r:user_home_dir_t:s0" }
+      ]
+    },
+    "fs": {
+      "/": { "name": "/", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/custom_web": { "name": "custom_web", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x", "selinuxContext": "system_u:object_r:default_t:s0" },
+      "/custom_web/index.html": { "name": "index.html", "type": "file", "owner": "root", "group": "root", "permissions": "-rw-r--r--", "content": "<html>Hello World</html>", "selinuxContext": "system_u:object_r:default_t:s0" }
+    }
+  }
+}

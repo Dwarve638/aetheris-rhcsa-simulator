@@ -1,0 +1,110 @@
+{
+  "id": "lab-04",
+  "title": "Local Storage Provisioning",
+  "scenario": "The database team requires a new partition for PostgreSQL data. You have a raw disk '/dev/sdb'. You must create a Logical Volume named 'lv_psql' within a Volume Group named 'vg_data', format it as XFS, and mount it persistently to '/var/lib/pgsql'.",
+  "difficulty": "2",
+  "estimatedTime": 45,
+  "category": "Storage & Filesystems",
+  "hints": [
+    "Use 'fdisk /dev/sdb' to create a new partition. Use 'n', then 'p', default everything, then 'w' to save.",
+    "Use 'pvcreate /dev/sdb1' to initialize the physical volume.",
+    "Use 'vgcreate vg_data /dev/sdb1' to create the volume group.",
+    "Use 'lvcreate -n lv_psql -l 100%FREE vg_data' to create the logical volume.",
+    "Format the new volume using 'mkfs.xfs /dev/vg_data/lv_psql'.",
+    "Create the mount point with 'mkdir -p /var/lib/pgsql'.",
+    "Edit '/etc/fstab' to add the persistent mount, then run 'mount -a'."
+  ],
+  "fullSyntax": [
+    "su -",
+    "fdisk /dev/sdb",
+    "pvcreate /dev/sdb1",
+    "vgcreate vg_data /dev/sdb1",
+    "lvcreate -n lv_psql -l 100%FREE vg_data",
+    "mkfs.xfs /dev/vg_data/lv_psql",
+    "mkdir -p /var/lib/pgsql",
+    "echo '/dev/vg_data/lv_psql /var/lib/pgsql xfs defaults 0 0' >> /etc/fstab",
+    "mount -a"
+  ],
+  "conceptQuestions": [
+    {
+      "question": "Why use LVM instead of formatting `/dev/sdb1` directly?",
+      "answer": "LVM (Logical Volume Manager) allows for dynamic resizing. If the database runs out of space, you can add another disk, extend the Volume Group, and resize the Logical Volume without downtime. Standard partitions cannot do this easily."
+    },
+    {
+      "question": "Why is it best practice to use UUIDs in `/etc/fstab` instead of `/dev/sdb1`?",
+      "answer": "Device letters (like sda, sdb) can change if disks are plugged into different ports or if the system boots differently. UUIDs are unique to the filesystem and never change."
+    },
+    {
+      "question": "What does `mount -a` do?",
+      "answer": "It reads `/etc/fstab` and mounts all filesystems listed there that are not already mounted. It is crucial to run this after editing fstab to verify there are no syntax errors before rebooting."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "obj-1",
+      "description": "Create a Physical Volume on /dev/sdb1",
+      "validator": "pv_exists",
+      "validatorParams": { "name": "/dev/sdb1" }
+    },
+    {
+      "id": "obj-2",
+      "description": "Create a Volume Group named 'vg_data'",
+      "validator": "vg_exists",
+      "validatorParams": { "name": "vg_data" }
+    },
+    {
+      "id": "obj-3",
+      "description": "Create a Logical Volume named 'lv_psql'",
+      "validator": "lv_exists",
+      "validatorParams": { "path": "/dev/vg_data/lv_psql" }
+    },
+    {
+      "id": "obj-4",
+      "description": "Format the Logical Volume with XFS",
+      "validator": "filesystem_exists",
+      "validatorParams": { "device": "/dev/vg_data/lv_psql" }
+    },
+    {
+      "id": "obj-5",
+      "description": "Create the mount point /var/lib/pgsql",
+      "validator": "directory_exists",
+      "validatorParams": { "path": "/var/lib/pgsql" }
+    },
+    {
+      "id": "obj-6",
+      "description": "Persistently mount the volume in /etc/fstab",
+      "validator": "persistent_mount",
+      "validatorParams": { "device": "/dev/vg_data/lv_psql", "mountPoint": "/var/lib/pgsql" }
+    },
+    {
+      "id": "obj-7",
+      "description": "Mount the volume",
+      "validator": "mount_exists",
+      "validatorParams": { "device": "/dev/vg_data/lv_psql", "mountPoint": "/var/lib/pgsql" }
+    }
+  ],
+  "initialState": {
+    "fs": {
+      "/": { "name": "/", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var": { "name": "var", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var/lib": { "name": "lib", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/etc": { "name": "etc", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/etc/fstab": { "name": "fstab", "type": "file", "owner": "root", "group": "root", "permissions": "-rw-r--r--", "content": "# /etc/fstab\n/dev/sda1 / xfs defaults 0 0\n" }
+    },
+    "storage": {
+      "disks": {
+        "/dev/sda": { "name": "/dev/sda", "sizeMb": 20480 },
+        "/dev/sdb": { "name": "/dev/sdb", "sizeMb": 51200 }
+      },
+      "partitions": {
+        "/dev/sda1": { "name": "/dev/sda1", "disk": "/dev/sda", "sizeMb": 20480, "type": "Linux filesystem" }
+      },
+      "filesystems": {
+        "/dev/sda1": { "device": "/dev/sda1", "type": "xfs", "sizeMb": 20480, "uuid": "abc-123" }
+      },
+      "mounts": [
+        { "device": "/dev/sda1", "mountPoint": "/", "type": "xfs", "options": "rw,relatime" }
+      ]
+    }
+  }
+}

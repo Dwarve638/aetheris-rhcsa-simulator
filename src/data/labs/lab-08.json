@@ -1,0 +1,74 @@
+{
+  "id": "lab-08",
+  "title": "Auditing & Archiving",
+  "scenario": "As part of an emergency security audit, you must extract all failed login attempts from the secure log, secure the findings, and package them for the security team. Extract all lines containing 'FAILED' from '/var/log/secure' into '/opt/audit/failed_logins.txt'. Ensure the file is only readable by root. Compress the entire '/opt/audit' directory into '/root/audit_backup.tar.gz'.",
+  "difficulty": "3",
+  "estimatedTime": 45,
+  "category": "File Management",
+  "hints": [
+    "Create the audit directory first: 'mkdir -p /opt/audit'.",
+    "Use grep to extract the logs: 'grep FAILED /var/log/secure > /opt/audit/failed_logins.txt'.",
+    "Secure the file permissions: 'chmod 600 /opt/audit/failed_logins.txt'.",
+    "Create the compressed archive: 'tar -czvf /root/audit_backup.tar.gz /opt/audit'."
+  ],
+  "fullSyntax": [
+    "su -",
+    "mkdir -p /opt/audit",
+    "grep FAILED /var/log/secure > /opt/audit/failed_logins.txt",
+    "chmod 600 /opt/audit/failed_logins.txt",
+    "tar -czvf /root/audit_backup.tar.gz /opt/audit"
+  ],
+  "conceptQuestions": [
+    {
+      "question": "What is the security significance of `chmod 600`?",
+      "answer": "It grants Read and Write access exclusively to the owner (in this case, root), and absolutely no permissions to the group or other users. This is standard practice for sensitive files like SSH keys or audit logs."
+    },
+    {
+      "question": "If you ran `tar -czvf` without the `-z` flag, what would the output be?",
+      "answer": "It would create an uncompressed tape archive (`.tar` file). The `-z` flag specifically tells tar to compress the archive using `gzip` (`.tar.gz`)."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "obj-1",
+      "description": "Create the /opt/audit directory",
+      "validator": "directory_exists",
+      "validatorParams": { "path": "/opt/audit" }
+    },
+    {
+      "id": "obj-2",
+      "description": "Extract the failed logs to /opt/audit/failed_logins.txt",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/opt/audit/failed_logins.txt" }
+    },
+    {
+      "id": "obj-3",
+      "description": "Set permissions on failed_logins.txt to 600",
+      "validator": "file_permissions",
+      "validatorParams": { "path": "/opt/audit/failed_logins.txt", "permissions": "-rw-------" }
+    },
+    {
+      "id": "obj-4",
+      "description": "Create the archive /root/audit_backup.tar.gz",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/root/audit_backup.tar.gz" }
+    }
+  ],
+  "initialState": {
+    "fs": {
+      "/": { "name": "/", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var": { "name": "var", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var/log": { "name": "log", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var/log/secure": { 
+        "name": "secure", 
+        "type": "file", 
+        "owner": "root", 
+        "group": "root", 
+        "permissions": "-rw-------",
+        "content": "May 18 10:00:01 server sshd[1234]: Accepted publickey for admin\nMay 18 10:05:22 server sshd[1255]: FAILED password for root from 192.168.1.100\nMay 18 10:06:10 server sshd[1280]: FAILED password for invalid user admin from 10.0.0.5\nMay 18 11:00:00 server su[1300]: pam_unix(su-l:session): session opened for user root by admin(uid=1000)"
+      },
+      "/opt": { "name": "opt", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/root": { "name": "root", "type": "directory", "owner": "root", "group": "root", "permissions": "drwx------" }
+    }
+  }
+}

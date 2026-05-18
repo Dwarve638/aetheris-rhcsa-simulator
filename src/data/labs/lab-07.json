@@ -1,0 +1,100 @@
+{
+  "id": "lab-07",
+  "title": "Dynamic Storage & Advanced Permissions",
+  "scenario": "The database partition '/dev/vg_data/lv_psql' is at 99% capacity. Extend the logical volume to use all remaining free space on the volume group and resize the filesystem dynamically. Afterwards, create a new database admin 'bob', assign him to the 'dbadmin' group, and grant the group ownership over the '/var/lib/pgsql' mount point with SGID enabled.",
+  "difficulty": "3",
+  "estimatedTime": 50,
+  "category": "Storage & Users",
+  "hints": [
+    "Switch to root.",
+    "Use 'lvextend -r -l +100%FREE /dev/vg_data/lv_psql' to dynamically resize the volume and the filesystem in one step.",
+    "Create the group using 'groupadd dbadmin' and the user using 'useradd -G dbadmin bob'.",
+    "Change ownership of the directory with 'chown root:dbadmin /var/lib/pgsql'.",
+    "Add the SGID bit with 'chmod g+s /var/lib/pgsql'."
+  ],
+  "fullSyntax": [
+    "su -",
+    "lvextend -r -l +100%FREE /dev/vg_data/lv_psql",
+    "groupadd dbadmin",
+    "useradd -G dbadmin bob",
+    "chown root:dbadmin /var/lib/pgsql",
+    "chmod 2775 /var/lib/pgsql"
+  ],
+  "conceptQuestions": [
+    {
+      "question": "What does the `-r` flag do in `lvextend -r`?",
+      "answer": "The `-r` (or `--resizefs`) flag automatically resizes the underlying filesystem (like XFS or ext4) to match the new, larger Logical Volume size. Without it, you would have to manually run `xfs_growfs` or `resize2fs` afterwards."
+    },
+    {
+      "question": "If we used `lvextend -l 100%FREE` instead of `+100%FREE`, what would happen?",
+      "answer": "Without the `+`, it tells LVM to set the size TO 100% of the free space, rather than ADDING 100% of the free space to the existing size. Always use `+` when extending by a relative amount."
+    },
+    {
+      "question": "Why apply SGID to `/var/lib/pgsql`?",
+      "answer": "With SGID, any new files created inside `/var/lib/pgsql` will automatically inherit the `dbadmin` group, ensuring all database administrators have access to new logs or config files created by others."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "obj-1",
+      "description": "Extend lv_psql filesystem to at least 20GB",
+      "validator": "filesystem_resized",
+      "validatorParams": { "device": "/dev/vg_data/lv_psql", "minSizeMb": 20000 }
+    },
+    {
+      "id": "obj-2",
+      "description": "Create group 'dbadmin'",
+      "validator": "group_exists",
+      "validatorParams": { "groupName": "dbadmin" }
+    },
+    {
+      "id": "obj-3",
+      "description": "Create user 'bob' in 'dbadmin' group",
+      "validator": "user_exists_in_group",
+      "validatorParams": { "username": "bob", "groupName": "dbadmin" }
+    },
+    {
+      "id": "obj-4",
+      "description": "Set group ownership of /var/lib/pgsql to 'dbadmin'",
+      "validator": "file_group",
+      "validatorParams": { "path": "/var/lib/pgsql", "group": "dbadmin" }
+    },
+    {
+      "id": "obj-5",
+      "description": "Apply SGID to /var/lib/pgsql",
+      "validator": "file_permissions",
+      "validatorParams": { "path": "/var/lib/pgsql", "permissions": "drwxrwsr-x" }
+    }
+  ],
+  "initialState": {
+    "fs": {
+      "/": { "name": "/", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var": { "name": "var", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var/lib": { "name": "lib", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var/lib/pgsql": { "name": "pgsql", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" }
+    },
+    "storage": {
+      "disks": {
+        "/dev/sdb": { "name": "/dev/sdb", "sizeMb": 51200 }
+      },
+      "partitions": {
+        "/dev/sdb1": { "name": "/dev/sdb1", "disk": "/dev/sdb", "sizeMb": 51200, "type": "Linux LVM" }
+      },
+      "pvs": {
+        "/dev/sdb1": { "name": "/dev/sdb1", "vg": "vg_data", "sizeMb": 51200 }
+      },
+      "vgs": {
+        "vg_data": { "name": "vg_data", "sizeMb": 51200, "freeMb": 40960 }
+      },
+      "lvs": {
+        "/dev/vg_data/lv_psql": { "name": "lv_psql", "vg": "vg_data", "sizeMb": 10240, "mountPoint": "/var/lib/pgsql" }
+      },
+      "filesystems": {
+        "/dev/vg_data/lv_psql": { "device": "/dev/vg_data/lv_psql", "type": "xfs", "sizeMb": 10240, "uuid": "psql-uuid" }
+      },
+      "mounts": [
+        { "device": "/dev/vg_data/lv_psql", "mountPoint": "/var/lib/pgsql", "type": "xfs", "options": "rw" }
+      ]
+    }
+  }
+}

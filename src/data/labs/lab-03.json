@@ -1,0 +1,93 @@
+{
+  "id": "lab-03",
+  "title": "Services, Logging, & Archiving",
+  "scenario": "A critical application has crashed overnight. You need to pull the specific error logs from the journal, filter out lines containing 'CRITICAL', and archive the results so they can be sent to the vendor. Additionally, ensure the application service is set to start automatically on boot.",
+  "difficulty": "1",
+  "estimatedTime": 35,
+  "category": "Services & Logs",
+  "hints": [
+    "Switch to root to read the system journal and manage services.",
+    "Use 'journalctl -u custom-app > /var/log/app-journal.txt' to dump the service logs.",
+    "Use 'grep CRITICAL /var/log/app-journal.txt > /root/critical-errors.txt' to extract the errors.",
+    "Use 'tar -czvf /root/vendor-bundle.tar.gz /root/critical-errors.txt' to archive the findings.",
+    "Use 'systemctl enable --now custom-app' to start the service and enable it persistently."
+  ],
+  "fullSyntax": [
+    "su -",
+    "journalctl -u custom-app > /var/log/app-journal.txt",
+    "grep CRITICAL /var/log/app-journal.txt > /root/critical-errors.txt",
+    "tar -czvf /root/vendor-bundle.tar.gz /root/critical-errors.txt",
+    "systemctl enable --now custom-app"
+  ],
+  "conceptQuestions": [
+    {
+      "question": "What is the primary difference between `systemctl start` and `systemctl enable`?",
+      "answer": "`start` only runs the service for the current session. If the server reboots, it will remain off. `enable` creates the necessary symlinks so the service automatically starts during the boot process."
+    },
+    {
+      "question": "Why did we use `grep` instead of just scrolling through the `journalctl` output?",
+      "answer": "Production services can generate thousands of lines of logs an hour. Using `grep` allows administrators to programmatically filter for exact error codes or keywords (like 'CRITICAL' or 'FATAL') to find the needle in the haystack instantly."
+    },
+    {
+      "question": "What do the flags `-c`, `-z`, `-v`, and `-f` do in the `tar` command?",
+      "answer": "`-c` Creates a new archive. `-z` compresses it using gzip. `-v` is verbose mode (shows files being added). `-f` specifies the filename of the archive."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "obj-1",
+      "description": "Dump custom-app logs to /var/log/app-journal.txt",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/var/log/app-journal.txt" }
+    },
+    {
+      "id": "obj-2",
+      "description": "Extract CRITICAL errors to /root/critical-errors.txt",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/root/critical-errors.txt" }
+    },
+    {
+      "id": "obj-3",
+      "description": "Archive the errors to /root/vendor-bundle.tar.gz",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/root/vendor-bundle.tar.gz" }
+    },
+    {
+      "id": "obj-4",
+      "description": "Ensure the custom-app service is running",
+      "validator": "service_running",
+      "validatorParams": { "service": "custom-app" }
+    },
+    {
+      "id": "obj-5",
+      "description": "Ensure the custom-app service is enabled persistently",
+      "validator": "service_enabled",
+      "validatorParams": { "service": "custom-app" }
+    }
+  ],
+  "initialState": {
+    "fs": {
+      "/": { "name": "/", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var": { "name": "var", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var/log": { "name": "log", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/root": { "name": "root", "type": "directory", "owner": "root", "group": "root", "permissions": "drwx------" }
+    },
+    "services": [
+      {
+        "name": "custom-app.service",
+        "description": "Aetheris Internal Tooling Application",
+        "status": "failed",
+        "enablement": "disabled",
+        "logs": [
+          "Starting Aetheris Internal Tooling...",
+          "Binding to port 8080",
+          "INFO: Initialization complete.",
+          "WARN: High memory usage detected.",
+          "CRITICAL: NullReferenceException in Memory Allocation Module",
+          "CRITICAL: Failed to write to database socket",
+          "Process exited with code 1"
+        ]
+      }
+    ]
+  }
+}

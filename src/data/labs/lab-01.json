@@ -1,0 +1,97 @@
+{
+  "id": "lab-01",
+  "title": "Access Control & Collaboration",
+  "scenario": "You are onboarding a new web development team. They need a shared directory where all new files inherit group ownership, and quick symlinks from their home directories to the shared workspace.",
+  "difficulty": "1",
+  "estimatedTime": 30,
+  "category": "Users & Permissions",
+  "hints": [
+    "Switch to root using 'su -' before starting administrative tasks.",
+    "Use 'groupadd' to create the group, then 'useradd -G' to assign users.",
+    "Create the directory with 'mkdir -p /opt/webdata'.",
+    "Change the group ownership of the directory using 'chown :webteam /opt/webdata'.",
+    "Set the SGID bit using 'chmod g+s /opt/webdata' or 'chmod 2770 /opt/webdata'.",
+    "To test I/O redirection, run 'echo \"Welcome\" > /opt/webdata/readme.txt'."
+  ],
+  "fullSyntax": [
+    "su -",
+    "groupadd webteam",
+    "useradd -G webteam dev1",
+    "useradd -G webteam dev2",
+    "mkdir -p /opt/webdata",
+    "chown root:webteam /opt/webdata",
+    "chmod 2770 /opt/webdata",
+    "ln -s /opt/webdata /home/dev1/web_share",
+    "echo \"Welcome Team\" > /opt/webdata/readme.txt"
+  ],
+  "conceptQuestions": [
+    {
+      "question": "What is the purpose of the SGID (Set Group ID) bit on a directory?",
+      "answer": "When SGID is set on a directory, any new files created inside it will inherit the group ownership of the directory, rather than the primary group of the user who created the file. This is essential for collaborative group shares."
+    },
+    {
+      "question": "How would you verify the SGID bit was successfully applied?",
+      "answer": "Run `ls -ld /opt/webdata`. You should see an 's' in the group execute position, like `drwxrws---`."
+    },
+    {
+      "question": "What happens if you use `>` instead of `>>` for I/O redirection?",
+      "answer": "`>` overwrites the file contents entirely, whereas `>>` appends to the end of the file."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "obj-1",
+      "description": "Create the 'webteam' group",
+      "validator": "group_exists",
+      "validatorParams": { "groupName": "webteam" }
+    },
+    {
+      "id": "obj-2",
+      "description": "Create user 'dev1' and assign to 'webteam' group",
+      "validator": "user_exists_in_group",
+      "validatorParams": { "username": "dev1", "groupName": "webteam" }
+    },
+    {
+      "id": "obj-3",
+      "description": "Create user 'dev2' and assign to 'webteam' group",
+      "validator": "user_exists_in_group",
+      "validatorParams": { "username": "dev2", "groupName": "webteam" }
+    },
+    {
+      "id": "obj-4",
+      "description": "Create the /opt/webdata directory",
+      "validator": "directory_exists",
+      "validatorParams": { "path": "/opt/webdata" }
+    },
+    {
+      "id": "obj-5",
+      "description": "Set group ownership of /opt/webdata to 'webteam'",
+      "validator": "file_group",
+      "validatorParams": { "path": "/opt/webdata", "group": "webteam" }
+    },
+    {
+      "id": "obj-6",
+      "description": "Set permissions on /opt/webdata to 2770 (SGID enabled)",
+      "validator": "file_permissions",
+      "validatorParams": { "path": "/opt/webdata", "permissions": "drwxrws---" }
+    },
+    {
+      "id": "obj-7",
+      "description": "Create a symlink for dev1: /home/dev1/web_share -> /opt/webdata",
+      "validator": "is_symlink",
+      "validatorParams": { "path": "/home/dev1/web_share" }
+    },
+    {
+      "id": "obj-8",
+      "description": "Create /opt/webdata/readme.txt using echo redirection",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/opt/webdata/readme.txt" }
+    }
+  ],
+  "initialState": {
+    "fs": {
+      "/": { "name": "/", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/opt": { "name": "opt", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" }
+    }
+  }
+}

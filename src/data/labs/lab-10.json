@@ -1,0 +1,107 @@
+{
+  "id": "lab-10",
+  "title": "Final Operational Audit",
+  "scenario": "CAPSTONE: A completely broken server has been handed to you. You must: 1) Persistently mount the unmounted '/dev/vg_data/lv_data' to '/data'. 2) Ensure the 'developers' group owns '/data' and has write access. 3) Open port 8080 on the firewall permanently and reload. 4) Extract all 'CRITICAL' logs from '/var/log/messages' to '/root/report.txt'. 5) Archive the report to '/root/report.tar.gz'.",
+  "difficulty": "5",
+  "estimatedTime": 60,
+  "category": "Capstone Audit",
+  "hints": [
+    "You have no hints for the capstone audit. Rely on your operational training. If you are stuck, review the full syntax."
+  ],
+  "fullSyntax": [
+    "su -",
+    "mkdir -p /data",
+    "echo '/dev/vg_data/lv_data /data xfs defaults 0 0' >> /etc/fstab",
+    "mount -a",
+    "groupadd developers",
+    "chown root:developers /data",
+    "chmod 770 /data",
+    "firewall-cmd --permanent --add-port=8080/tcp",
+    "firewall-cmd --reload",
+    "grep CRITICAL /var/log/messages > /root/report.txt",
+    "tar -czvf /root/report.tar.gz /root/report.txt"
+  ],
+  "conceptQuestions": [
+    {
+      "question": "If you fail this lab, what should you do?",
+      "answer": "Review Labs 1 through 9. The capstone is a pure synthesis of LVM mounting, filesystem permissions, firewalld operations, grep filtering, and tar archiving."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "obj-1",
+      "description": "Persistently mount /dev/vg_data/lv_data to /data",
+      "validator": "persistent_mount",
+      "validatorParams": { "device": "/dev/vg_data/lv_data", "mountPoint": "/data" }
+    },
+    {
+      "id": "obj-2",
+      "description": "Mount the volume successfully",
+      "validator": "mount_exists",
+      "validatorParams": { "device": "/dev/vg_data/lv_data", "mountPoint": "/data" }
+    },
+    {
+      "id": "obj-3",
+      "description": "Ensure 'developers' group owns /data",
+      "validator": "file_group",
+      "validatorParams": { "path": "/data", "group": "developers" }
+    },
+    {
+      "id": "obj-4",
+      "description": "Ensure port 8080/tcp is open in the firewall",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/etc/firewalld/simulator_state.json" }
+    },
+    {
+      "id": "obj-5",
+      "description": "Create /root/report.txt containing CRITICAL logs",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/root/report.txt" }
+    },
+    {
+      "id": "obj-6",
+      "description": "Archive the report to /root/report.tar.gz",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/root/report.tar.gz" }
+    }
+  ],
+  "initialState": {
+    "fs": {
+      "/": { "name": "/", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/etc": { "name": "etc", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/etc/fstab": { "name": "fstab", "type": "file", "owner": "root", "group": "root", "permissions": "-rw-r--r--", "content": "# /etc/fstab\n/dev/sda1 / xfs defaults 0 0\n" },
+      "/var": { "name": "var", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var/log": { "name": "log", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/var/log/messages": {
+        "name": "messages",
+        "type": "file",
+        "owner": "root",
+        "group": "root",
+        "permissions": "-rw-------",
+        "content": "May 18 12:00:00 kernel: boot up\nMay 18 12:01:00 systemd: Started Network Manager.\nMay 18 12:05:00 db: CRITICAL database corruption detected.\nMay 18 12:06:00 kernel: CRITICAL temperature exceeded."
+      },
+      "/root": { "name": "root", "type": "directory", "owner": "root", "group": "root", "permissions": "drwx------" }
+    },
+    "storage": {
+      "disks": {
+        "/dev/sdb": { "name": "/dev/sdb", "sizeMb": 51200 }
+      },
+      "partitions": {
+        "/dev/sdb1": { "name": "/dev/sdb1", "disk": "/dev/sdb", "sizeMb": 51200, "type": "Linux LVM" }
+      },
+      "pvs": {
+        "/dev/sdb1": { "name": "/dev/sdb1", "vg": "vg_data", "sizeMb": 51200 }
+      },
+      "vgs": {
+        "vg_data": { "name": "vg_data", "sizeMb": 51200, "freeMb": 0 }
+      },
+      "lvs": {
+        "/dev/vg_data/lv_data": { "name": "lv_data", "vg": "vg_data", "sizeMb": 51200 }
+      },
+      "filesystems": {
+        "/dev/vg_data/lv_data": { "device": "/dev/vg_data/lv_data", "type": "xfs", "sizeMb": 51200, "uuid": "data-uuid" }
+      },
+      "mounts": []
+    }
+  }
+}

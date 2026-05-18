@@ -1,0 +1,74 @@
+{
+  "id": "lab-06",
+  "title": "Remote Firewall Administration",
+  "scenario": "You are logged into the local control node. The web server 'web01' was just provisioned on the network, but it is blocking HTTP traffic. Connect to 'web01' via SSH, configure firewalld to persistently allow the 'http' service, reload the firewall, and verify the rule is active.",
+  "difficulty": "2",
+  "estimatedTime": 45,
+  "category": "Networking & Security",
+  "hints": [
+    "Connect to the remote host using 'ssh root@web01'.",
+    "Once connected, use 'firewall-cmd --permanent --add-service=http' to add the rule persistently.",
+    "Reload the firewall to apply the persistent rule using 'firewall-cmd --reload'.",
+    "Verify the rule is active with 'firewall-cmd --list-all'."
+  ],
+  "fullSyntax": [
+    "ssh root@web01",
+    "firewall-cmd --permanent --add-service=http",
+    "firewall-cmd --reload",
+    "firewall-cmd --list-all"
+  ],
+  "conceptQuestions": [
+    {
+      "question": "What is the difference between adding a rule with and without `--permanent` in firewalld?",
+      "answer": "Without `--permanent`, the rule applies immediately to the runtime environment but is lost upon reboot or reload. With `--permanent`, the rule is written to disk but is NOT applied to the runtime environment until you run `firewall-cmd --reload`."
+    },
+    {
+      "question": "Why use services instead of ports (e.g. `--add-service=http` instead of `--add-port=80/tcp`)?",
+      "answer": "Using services is more readable, self-documenting, and adaptable. If the definition of HTTP changes (or if it includes multiple ports like some complex services), you don't need to manually map all the ports; firewalld handles it based on its XML service definitions."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "obj-1",
+      "description": "Connect to 'web01' and ensure the hostname is active",
+      "validator": "hostname_equals",
+      "validatorParams": { "hostname": "web01" }
+    },
+    {
+      "id": "obj-2",
+      "description": "Add 'http' service to the persistent firewall configuration",
+      "validator": "file_exists",
+      "validatorParams": { "path": "/etc/firewalld/simulator_state.json" }
+    }
+  ],
+  "initialState": {
+    "network": {
+      "hostname": "workstation",
+      "interfaces": { "enp1s0": { "name": "enp1s0", "state": "UP", "mac": "00:11", "ipv4": "192.168.1.10/24", "mtu": 1500 } },
+      "routes": [],
+      "dns": [],
+      "connections": {}
+    },
+    "fs": {
+      "/": { "name": "/", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+      "/home/student": { "name": "student", "type": "directory", "owner": "student", "group": "student", "permissions": "drwx------" }
+    }
+  },
+  "hosts": {
+    "web01": {
+      "network": {
+        "hostname": "web01",
+        "interfaces": { "enp1s0": { "name": "enp1s0", "state": "UP", "mac": "00:22", "ipv4": "192.168.1.20/24", "mtu": 1500 } },
+        "routes": [],
+        "dns": [],
+        "connections": {}
+      },
+      "fs": {
+        "/": { "name": "/", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+        "/root": { "name": "root", "type": "directory", "owner": "root", "group": "root", "permissions": "drwx------" },
+        "/etc": { "name": "etc", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-xr-x" },
+        "/etc/firewalld": { "name": "firewalld", "type": "directory", "owner": "root", "group": "root", "permissions": "drwxr-x---" }
+      }
+    }
+  }
+}

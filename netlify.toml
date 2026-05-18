@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+  publish = "out"
+
+# Catch-all redirect to support client-side routing if any is added in the future
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
